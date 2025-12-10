@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from decouple import config
 
 
-@dataclass
+@dataclass(frozen=True)
 class DBConfig:
     host: str = config("POSTGRES_DEFAULT_HOST")
     port: int = config("POSTGRES_DEFAULT_PORT")

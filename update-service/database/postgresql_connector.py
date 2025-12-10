@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
 
 from .models import Base
-from my_logger import logger
+from logger.get_logger import logger
 from .db_config import DBConfig
 
 DB_URL = DBConfig().full_url
@@ -29,15 +29,9 @@ class PostgresConnector():
     @asynccontextmanager
     async def get_session(self) -> AsyncGenerator[AsyncSession, None]:
         session = self.AsyncSessionLocal()
-        try:
-            yield session
-            await session.commit()
-        except Exception as e:
-            logger.error(f"DB session error: {e}")
-            await session.rollback()
-            raise
-        finally:
-            await session.close()
+        yield session
+        await session.commit()
+        await session.close()
 
     async def init_db(self) -> None:
         try:
@@ -47,20 +41,9 @@ class PostgresConnector():
         except asyncio.TimeoutError:
             logger.error("Timeout при инициализации БД")
             raise
-        except Exception as e:
-            logger.error(f"Ошибка инициализации БД: {type(e).__name__}: {e}")
-            raise
 
     async def check_db_connection(self) -> bool:
-        try:
-            async with self.engine.connect():
-                logger.info("Подключение к БД успешно")
-                return True
-        except asyncio.TimeoutError:
-            logger.error("Timeout при проверке подключения к БД")
-            return False
-        except Exception as e:
-            logger.error(f"Ошибка подключения к БД: {type(e).__name__}: {e}")
-            return False
-
+        async with self.engine.connect():
+            logger.info("Подключение к БД успешно")
+            return True
 db_connector = PostgresConnector(DB_URL)

@@ -2,9 +2,10 @@ import uvicorn
 
 from fastapi import FastAPI
 
+from middleware.error_handler import exception_middleware
 from database.postgresql_connector import db_connector
-from routers import router
-from my_logger import logger
+from api_routers.routers import router
+from logger.get_logger import logger
 
 app = FastAPI(
     title="Access Management API",
@@ -12,10 +13,10 @@ app = FastAPI(
     version="1.0.0"
 )
 
+app.middleware("http")(exception_middleware)
 
 @app.on_event("startup")
 async def startup_event():
-    """Действия при запуске приложения"""
     try:
         logger.info("Проверяем подключение к БД...")
         if not await db_connector.check_db_connection():
@@ -26,9 +27,7 @@ async def startup_event():
 
         logger.info("Приложение успешно запущено")
     except Exception as e:
-        logger.critical(f"Критическая ошибка при старте: {e}")
-        raise
-
+        logger.critical(f"❌ Критическая ошибка при старте: {type(e).__name__}: {e}")
 
 
 app.include_router(router)
